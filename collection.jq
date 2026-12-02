@@ -5,11 +5,11 @@ def leaf($name):
         "    BM_METHOD=" + (.request.method | quote),
         "    BM_HEADER=" + ("(" + ([.request.header[] | ((.key + ": " + .value) | vars | quote)] | join(" ")) + ")"),
         if .request | has("body") then
-            "    BM_BODY='" + (.request.body.raw | vars) + "'"
+            "    BM_BODY=" + (.request.body.raw | vars | @sh)
         else
             empty
         end,
-        "    BM_URL='" + (.request.url.raw | vars) + "'"
+        "    BM_URL=" + (.request.url.raw | vars | @sh)
        ] | join("\n") + "\n")
     + ("}\n");
 def item($prefix):
@@ -42,7 +42,7 @@ def item($prefix):
         + "BM_AUTH_PASS=" + (.auth.digest[] | select(.key == "password") | .value | vars | quote) + "\n"
      elif .auth.type == "bearer" then
         ""
-        + "BM_AUTH_TYPE=" + ("apikey" | quote) + "\n"
+        + "BM_AUTH_TYPE=" + ("bearer" | quote) + "\n"
         + "BM_AUTH_TOKEN=" + (.auth.bearer[] | select(.key == "token") | .value | vars | quote) + "\n"
      elif .auth.type == "apikey" then
         ""

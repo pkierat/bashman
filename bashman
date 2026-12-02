@@ -185,7 +185,7 @@ _load_() {
     [[ -z "${file}" ]] && { echo "No ${type} selected." >&2; return 2; }
     [[ -f "${file}" && -r "${file}" ]] || { echo "File not found or not readable." >&2; return 1; }
 
-    temp=$(mktemp)
+    local temp=$(mktemp)
     if [[ ${file} == *.json ]]; then
         jq -L "${BASHMAN_HOME}" -r -f "${BASHMAN_HOME}/${type}.jq" < "${file}" > "${temp}"
     else
@@ -247,12 +247,13 @@ _run_() {
         shift
     fi
 
-    local auth headers response
+    local response
+    local -a auth
     case "${BM_AUTH_TYPE}" in
-        basic) auth="--basic -u ${BM_AUTH_USER}:${BM_AUTH_PASS}" ;;
-        digest) auth="--digest -u ${BM_AUTH_USER}:${BM_AUTH_PASS}" ;;
-        bearer) auth="--oauth2-bearer ${BM_AUTH_TOKEN}" ;;
-        apikey) auth="--header '${BM_AUTH_KEY}: ${BM_AUTH_VALUE}'" ;;
+        basic) auth=(--basic -u "${BM_AUTH_USER}:${BM_AUTH_PASS}") ;;
+        digest) auth=(--digest -u "${BM_AUTH_USER}:${BM_AUTH_PASS}") ;;
+        bearer) auth=(--oauth2-bearer "${BM_AUTH_TOKEN}") ;;
+        apikey) auth=(--header "${BM_AUTH_KEY}: ${BM_AUTH_VALUE}") ;;
     esac
 
     response=$(curl \
@@ -261,8 +262,7 @@ _run_() {
         --location \
         --request "${BM_METHOD}" "$(eval "echo \"${BM_URL}\"")" \
         --header @<(for header in "${BM_HEADER[@]}"; do echo "${header}"; done) \
-        ${auth:-} \
-        ${auth## } \
+        "${auth[@]}" \
         --data "$(eval 'echo "${BM_BODY}"')" \
         "${@}")
 
@@ -325,7 +325,7 @@ _get_() {
 }
 
 _set_() {
-    eval "declare -- ${@}"
+    eval "declare -g -- ${@}"
 }
 
 _prompt_() {
@@ -348,7 +348,7 @@ _reload_() {
 __items__() {
     declare -F | awk '{print $3}' | grep -v '^_' | {
         if [[ -n $1 ]]; then
-            grep -q "${_BM_ITEM_}"
+            grep -q "$1"
         else
             cat
         fi
